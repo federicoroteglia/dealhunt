@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DealHunt — Cacciatore di Sconti</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0b;
+    --surface: #111113;
+    --surface2: #1a1a1e;
+    --border: #2a2a30;
+    --accent: #ff5c1a;
+    --accent2: #ff8c42;
+    --accent-glow: rgba(255, 92, 26, 0.18);
+    --text: #f0ede8;
+    --muted: #7a7880;
+    --green: #22c55e;
+    --red: #ef4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -30%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 900px;
+    height: 600px;
+    background: radial-gradient(ellipse, rgba(255,92,26,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    padding: 44px 0 32px;
+    text-align: center;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 9vw, 88px);
+    letter-spacing: 3px;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 60%, #ffb347 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 24px rgba(255,92,26,0.35));
+  }
+
+  .tagline {
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--muted);
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    font-weight: 300;
+  }
+
+  .search-wrap {
+    margin: 36px 0 0;
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .search-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    font-size: 16px;
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .search-input::placeholder { color: var(--muted); }
+
+  .search-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+
+  .search-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    padding: 16px 28px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 20px rgba(255,92,26,0.3);
+  }
+
+  .search-btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 6px 28px rgba(255,92,26,0.4); }
+  .search-btn:active:not(:disabled) { transform: translateY(0); }
+  .search-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .filters {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .filter-chip {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .filter-chip:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-chip.active { background: var(--accent-glow); border-color: var(--accent); color: var(--accent); }
+
+  .status-bar {
+    margin-top: 28px;
+    display: none;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .status-bar.visible { display: flex; }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .results-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 32px 0 16px;
+  }
+
+  .results-count {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+  }
+
+  .results-count span { color: var(--accent); }
+
+  .deals-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .deal-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px 20px;
+    align-items: start;
+    transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    animation: fadeUp 0.4s ease both;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .deal-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.35), 0 0 0 1px var(--accent-glow);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .deal-store {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  .deal-title {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text);
+  }
+
+  .deal-desc {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  .deal-prices {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .deal-discount {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 38px;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .deal-price-new {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  .deal-price-old {
+    font-size: 13px;
+    color: var(--muted);
+    text-decoration: line-through;
+    margin-top: 2px;
+  }
+
+  .deal-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    opacity: 0.8;
+  }
+
+  .deal-link:hover { opacity: 1; }
+
+  .error-box {
+    display: none;
+    margin-top: 24px;
+    padding: 16px 20px;
+    background: rgba(239,68,68,0.08);
+    border: 1.5px solid rgba(239,68,68,0.3);
+    border-radius: 12px;
+    font-size: 14px;
+    color: #fca5a5;
+  }
+
+  .error-box.visible { display: block; }
+
+  footer {
+    text-align: center;
+    padding: 48px 0 32px;
+    font-size: 12px;
+    color: #3a3840;
+  }
+
+  @media (max-width: 560px) {
+    .deal-card { grid-template-columns: 1fr; }
+    .deal-prices { text-align: left; }
+    .search-wrap { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">DealHunt</div>
+    <div class="tagline">Cacciatore di sconti su ogni e-commerce</div>
+  </header>
+
+  <div class="search-wrap">
+    <input class="search-input" id="queryInput" type="text"
+      placeholder="Es: iPhone 15 Pro, scarpe Nike, TV Samsung 55&quot;…"
+      autocomplete="off" />
+    <button class="search-btn" id="searchBtn" onclick="hunt()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      Trova Sconti
+    </button>
+  </div>
+
+  <div class="filters" id="filters">
+    <span class="filter-chip active" data-cat="tutti">Tutti</span>
+    <span class="filter-chip" data-cat="tech">Tech & Elettronica</span>
+    <span class="filter-chip" data-cat="moda">Moda & Scarpe</span>
+    <span class="filter-chip" data-cat="casa">Casa & Cucina</span>
+    <span class="filter-chip" data-cat="sport">Sport & Outdoor</span>
+    <span class="filter-chip" data-cat="beauty">Beauty & Salute</span>
+  </div>
+
+  <div class="status-bar" id="statusBar">
+    <div class="spinner"></div>
+    <span id="statusText">Ricerca sconti in corso…</span>
+  </div>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div id="resultsSection" style="display:none">
+    <div class="results-header">
+      <div class="results-count">TROVATI <span id="countNum">0</span> SCONTI</div>
+    </div>
+    <div class="deals-grid" id="dealsGrid"></div>
+  </div>
+
+  <footer>Powered by Claude AI · I prezzi e gli sconti potrebbero variare</footer>
+</div>
+
+<script>
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+
+  document.getElementById('queryInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') hunt();
+  });
+
+  function getCategory() {
+    const active = document.querySelector('.filter-chip.active');
+    return active ? active.dataset.cat : 'tutti';
+  }
+
+  async function hunt() {
+    const query = document.getElementById('queryInput').value.trim();
+    if (!query) return;
+
+    const btn = document.getElementById('searchBtn');
+    const statusBar = document.getElementById('statusBar');
+    const errorBox = document.getElementById('errorBox');
+    const resultsSection = document.getElementById('resultsSection');
+
+    btn.disabled = true;
+    statusBar.classList.add('visible');
+    errorBox.classList.remove('visible');
+    resultsSection.style.display = 'none';
+    document.getElementById('dealsGrid').innerHTML = '';
+    document.getElementById('statusText').textContent = `Cerco offerte per "${query}"…`;
+
+    try {
+      // Chiama la Netlify Function (tramite redirect in netlify.toml)
+      const res = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, category: getCategory() })
+      });
+
+      const data = await res.json();
+
+      statusBar.classList.remove('visible');
+      btn.disabled = false;
+
+      if (data.error) throw new Error(data.error);
+
+      if (data.deals && data.deals.length > 0) {
+        renderDeals(data.deals);
+      } else {
+        errorBox.textContent = `Nessuno sconto trovato per "${query}" al momento. Prova con un termine diverso.`;
+        errorBox.classList.add('visible');
+      }
+
+    } catch (err) {
+      statusBar.classList.remove('visible');
+      btn.disabled = false;
+      errorBox.textContent = `Errore: ${err.message}`;
+      errorBox.classList.add('visible');
+    }
+  }
+
+  function renderDeals(deals) {
+    document.getElementById('countNum').textContent = deals.length;
+    document.getElementById('resultsSection').style.display = 'block';
+    const grid = document.getElementById('dealsGrid');
+
+    deals.forEach((deal, i) => {
+      const card = document.createElement('a');
+      card.className = 'deal-card';
+      card.href = affiliateUrl(deal.url);
+      card.target = '_blank';
+      card.rel = 'noopener';
+      card.style.animationDelay = `${i * 0.07}s`;
+
+      card.innerHTML = `
+        <div>
+          <div class="deal-store">${esc(deal.store || '')}</div>
+          <div class="deal-title">${esc(deal.title || '')}</div>
+          <div class="deal-desc">${esc(deal.desc || '')}</div>
+          ${deal.url ? `<span class="deal-link">Vai all'offerta →</span>` : ''}
+        </div>
+        <div class="deal-prices">
+          ${deal.discount && deal.discount !== 'N/D' ? `<div class="deal-discount">${esc(deal.discount)}</div>` : ''}
+          ${deal.price_new && deal.price_new !== 'N/D' ? `<div class="deal-price-new">${esc(deal.price_new)}</div>` : ''}
+          ${deal.price_old && deal.price_old !== 'N/D' ? `<div class="deal-price-old">${esc(deal.price_old)}</div>` : ''}
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  // ← Metti qui il tuo ID affiliato Amazon (es. "dealhunt-21")
+  const AMAZON_TAG = 'TUOID-21';
+
+  function affiliateUrl(url) {
+    if (!url || url === '#') return '#';
+    try {
+      const u = new URL(url);
+      if (u.hostname.includes('amazon.')) {
+        u.searchParams.set('tag', AMAZON_TAG);
+        return u.toString();
+      }
+    } catch(e) {}
+    return url;
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>
